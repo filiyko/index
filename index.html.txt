@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Колело на късмета</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 20px;
+      background: #111827; color: #f9fafb; padding: 20px;
+    }
+    .wrap { position: relative; width: 300px; height: 300px; }
+    .pointer {
+      position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; border-left: 14px solid transparent;
+      border-right: 14px solid transparent; border-top: 28px solid #f59e0b;
+      z-index: 2;
+    }
+    canvas { width: 100%; height: 100%; border-radius: 50%; transition: transform 3.2s cubic-bezier(0.17, 0.67, 0.12, 0.99); }
+    button {
+      padding: 12px 28px; font-size: 16px; font-weight: 600; border: 0;
+      border-radius: 999px; background: #f59e0b; color: #111827; cursor: pointer;
+    }
+    #result { min-height: 28px; font-size: 20px; font-weight: 700; color: #fde68a; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="300" height="300"></canvas>
+  </div>
+  <button id="spin" type="button">Завърти</button>
+  <div id="result"></div>
+
+  <script>
+    const items = ["Успех", "Изненада", "Пътуване", "Късмет", "Нов старт", "Усмивка"];
+    const colors = ["#ef4444", "#3b82f6", "#10b981", "#8b5cf6", "#ec4899", "#06b6d4"];
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const arc = (Math.PI * 2) / items.length;
+    let deg = 0;
+
+    items.forEach((label, i) => {
+      const start = i * arc;
+      ctx.beginPath();
+      ctx.moveTo(150, 150);
+      ctx.arc(150, 150, 150, start, start + arc);
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+      ctx.save();
+      ctx.translate(150, 150);
+      ctx.rotate(start + arc / 2);
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 16px sans-serif";
+      ctx.fillText(label, 65, 6);
+      ctx.restore();
+    });
+
+    document.getElementById("spin").addEventListener("click", () => {
+      const extra = 1440 + Math.floor(Math.random() * 360);
+      deg += extra;
+      canvas.style.transform = `rotate(${deg}deg)`;
+      const normalized = (360 - ((deg + 90) % 360)) % 360;
+      const idx = Math.floor(normalized / (360 / items.length)) % items.length;
+      setTimeout(() => {
+        document.getElementById("result").textContent = "Сега: " + items[idx];
+      }, 3250);
+    });
+  </script>
+</body>
+</html>
