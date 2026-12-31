@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Колело на късмета за компанията</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 20px;
+      background: #1e1b4b; color: #f9fafb; padding: 20px; text-align: center;
+    }
+    h1 { margin: 0; font-size: 1.5rem; color: #fcd34d; }
+    #welcome-msg { font-size: 1.2rem; min-height: 30px; }
+    .wrap { position: relative; width: 320px; height: 320px; }
+    .pointer {
+      position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; border-left: 15px solid transparent;
+      border-right: 15px solid transparent; border-top: 30px solid #ef4444;
+      z-index: 2; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+    }
+    canvas { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+    button {
+      padding: 14px 40px; font-size: 18px; font-weight: bold; border: 0;
+      border-radius: 999px; background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #111827; cursor: pointer; box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+      transition: transform 0.1s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { background: #64748b; cursor: not-allowed; box-shadow: none; }
+    #result-box {
+      max-width: 400px; padding: 20px; border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1); display: none;
+    }
+    #fortune-text { font-size: 1.1rem; line-height: 1.5; color: #f3f4f6; margin-bottom: 15px; }
+    .btn-step { background: #3b82f6; color: white; padding: 10px 20px; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <div id="welcome-msg">Зареждане...</div>
+  
+  <div class="wrap">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="400" height="400"></canvas>
+  </div>
+  
+  <button id="spin" type="button">ЗАВЪРТИ</button>
+
+  <div id="result-box">
+    <div id="fortune-text"></div>
+    <button id="next-step" class="btn-step" style="display: none;" type="button">Виж следващата изненада</button>
+  </div>
+
+  <script>
+    const people = {
+      "Иван": {
+        fortune: "✨ Златен билет! Печелиш правото първи да си сипеш от баницата и да си избереш най-хубавото парче."
+      },
+      "Анна": {
+        fortune: "🤖 Роботът! Програмирай един от възрастните да направи пет клякания по твои команди!"
+      },
+      "Але": {
+        fortune: "🪄 Магьосникът! Направи най-смешната физиономия за минута и печелиш бонус лакомство!"
+      },
+      "Дари": {
+        fortune: "🌟 Звезда на сцената! Изпей любимата си песничка и събери аплодисменти!"
+      },
+      "Дори": {
+        fortune: "🔑 Ключ вземи и за героя от войната задната врата ти отвори.",
+        upgrade: "👑 А сега – време е за коронация! Вдигаш чашата и казваш най-хубавото пожелание за цялата компания."
+      },
+      "Нели": {
+        fortune: "🛋️ Година на истински релакс! Заслужената почивка те намира, без да я търсиш."
+      },
+      "Лъчезар": {
+        fortune: "🎬 Шеф на компанията! Ти избираш филма и командваш дистанционното цяла вечер."
+      }
+    };
+
+    const names = Object.keys(people);
+    const colors = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#3b82f6", "#a855f7"];
+    
+    const urlParams = new URLSearchParams(window.location.search);
+    const currentUser = urlParams.get('p') || names[0];
+
+    document.getElementById('welcome-msg').textContent = names.includes(currentUser) 
+      ? `Здравей, ${currentUser}, твоето късметче те очаква! ✨` 
+      : "Върти колелото за твоя късмет!";
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const arc = (Math.PI * 2) / names.length;
+    let isSpinning = false;
+    let stepCount = 0;
+
+    names.forEach((name, i) => {
+      const start = i * arc;
+      ctx.beginPath();
+      ctx.moveTo(200, 200);
+      ctx.arc(200, 200, 200, start, start + arc);
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+      ctx.save();
+      ctx.translate(200, 200);
+      ctx.rotate(start + arc / 2 + arc / 3);
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillText(name, 100, 10);
+      ctx.restore();
+    });
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playClick() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.05);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.05);
+    }
+
+    function playFanfare() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.15);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime + idx * 0.15);
+        gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + idx * 0.15 + 0.4);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + idx * 0.15);
+        osc.stop(audioCtx.currentTime + idx * 0.15 + 0.4);
+      });
+    }
+
+    let currentRotation = 0;
+    document.getElementById("spin").addEventListener("click", () => {
+      if (isSpinning) return;
+      isSpinning = true;
+      stepCount = 0;
+      document.getElementById("spin").disabled = true;
+      document.getElementById("result-box").style.display = "none";
+      document.getElementById("next-step").style.display = "none";
+
+      const targetIndex = names.indexOf(currentUser) !== -1 ? names.indexOf(currentUser) : Math.floor(Math.random() * names.length);
+      const sliceAngle = 360 / names.length;
+      const targetDegree = (targetIndex * sliceAngle);
+      const extraSpins = 5 * 360;
+      const randomOffset = (sliceAngle / 2) - 10 + Math.random() * 20;
+      
+      const totalRotation = extraSpins + (360 - targetDegree) - randomOffset;
+      currentRotation += totalRotation;
+
+      canvas.style.transition = "transform 4s cubic-bezier(0.15, 0.85, 0.12, 0.99)";
+      canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+      const clickInterval = setInterval(playClick, 100);
+
+      setTimeout(() => {
+        clearInterval(clickInterval);
+        isSpinning = false;
+        document.getElementById("spin").disabled = false;
+        playFanfare();
+        
+        const resultDiv = document.getElementById("result-box");
+        const textDiv = document.getElementById("fortune-text");
+        resultDiv.style.display = "block";
+
+        const personData = people[currentUser] || { fortune: "Късметът е с теб!" };
+        textDiv.textContent = personData.fortune;
+
+        if (currentUser === "Дори" && personData.upgrade) {
+          document.getElementById("next-step").style.display = "inline-block";
+        }
+      }, 4100);
+    });
+
+    document.getElementById("next-step").addEventListener("click", () => {
+      document.getElementById("fortune-text").textContent = people["Дори"].upgrade;
+      document.getElementById("next-step").style.display = "none";
+    });
+  </script>
+</body>
+</html>
